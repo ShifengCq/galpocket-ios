@@ -1,0 +1,68 @@
+name: Build GalPocket iOS IPA
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main, master ]
+
+jobs:
+  build-ipa:
+    runs-on: macos-14
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install build tools
+        run: |
+          brew install xcodegen cmake ninja
+
+      - name: Build libarchive for iOS arm64
+        run: |
+          mkdir -p Vendor/include Vendor/lib build-deps
+          cd build-deps
+          curl -L https://github.com/libarchive/libarchive/releases/download/v3.7.7/libarchive-3.7.7.tar.gz -o libarchive.tar.gz
+          tar -xzf libarchive.tar.gz
+          cd libarchive-3.7.7
+          cmake -B build-ios -G Ninja \
+            -DCMAKE_SYSTEM_NAME=iOS \
+            -DCMAKE_OSX_ARCHITECTURES=arm64 \
+            -DCMAKE_OSX_DEPLOYMENT_TARGET=15.0 \
+            -DCMAKE_INSTALL_PREFIX="$PWD/../../Vendor" \
+            -DENABLE_TEST=OFF \
+            -DENABLE_TAR=OFF \
+            -DENABLE_CPIO=OFF \
+            -DENABLE_CAT=OFF \
+            -DBUILD_SHARED_LIBS=OFF
+          cmake --build build-ios --target archive_static -j4
+          cp build-ios/libarchive/libarchive.a ../../Vendor/lib/
+          cp libarchive/archive.h libarchive/archive_entry.h ../../Vendor/include/
+
+      - name: Generate Xcode project
+        run: |
+          xcodegen generate
+
+      - name: Build unsigned iOS app
+        run: |
+          xcodebuild -project GalPocket.xcodeproj \
+            -scheme GalPocket \
+            -configuration Release \
+            -sdk iphoneos \
+            -arch arm64 \
+            -derivedDataPath build \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+
+      - name: Package GalPocket-unsigned.ipa
+        run: |
+          mkdir -p ipa_out/Payload
+          cp -R build/Build/Products/Release-iphoneos/GalPocket.app ipa_out/Payload/
+          cd ipa_out
+          zip -r ../GalPocket-unsigned.ipa Payload
+
+      - name: Upload IPA Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: GalPocket-unsigned-ipa
+          path: GalPocket-unsigned.ipa

@@ -1,0 +1,43 @@
+name: GalPocket
+options:
+  bundleIdPrefix: com.galpocket
+  deploymentTarget:
+    iOS: "15.0"
+  xcodeVersion: "15.4"
+
+settings:
+  base:
+    IPHONEOS_DEPLOYMENT_TARGET: "15.0"
+    TARGETED_DEVICE_FAMILY: "1,2"
+    SWIFT_VERSION: "5.9"
+    SWIFT_OBJC_BRIDGING_HEADER: "Sources/Bridge/GalPocket-Bridging-Header.h"
+    ENABLE_BITCODE: NO
+
+targets:
+  GalPocket:
+    type: application
+    platform: iOS
+    deploymentTarget: "15.0"
+    sources:
+      - path: Sources
+    resources:
+      - path: Resources/Info.plist
+    settings:
+      base:
+        INFOPLIST_FILE: Resources/Info.plist
+        PRODUCT_BUNDLE_IDENTIFIER: com.galpocket.ios
+        HEADER_SEARCH_PATHS:
+          - "$(inherited)"
+          - "$(PROJECT_DIR)/Vendor/include"
+        LIBRARY_SEARCH_PATHS:
+          - "$(inherited)"
+          - "$(PROJECT_DIR)/Vendor/lib"
+        OTHER_LDFLAGS:
+          - "$(inherited)"
+          - "-larchive"
+          - "-lz"
+          - "-lbz2"
+          - "-llzma"
+          - "-liconv"
+          - "-lxml2"
+          - "-lc++"
